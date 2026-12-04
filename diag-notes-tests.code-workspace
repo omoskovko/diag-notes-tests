@@ -1,0 +1,204 @@
+{
+	"folders": [
+		{
+			"name": "diag-notes-tests",
+			"path": "."
+		}
+	],
+
+	// -----------------------------------------------------------------------
+	// Settings
+	// -----------------------------------------------------------------------
+	"settings": {
+		// Python: use the uv-managed virtual environment
+		"python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+		"python.terminal.activateEnvironment": true,
+		"python.analysis.typeCheckingMode": "basic",
+		"python.analysis.extraPaths": ["${workspaceFolder}"],
+
+		// Testing: pytest picks up all options from pyproject.toml
+		"python.testing.pytestEnabled": true,
+		"python.testing.unittestEnabled": false,
+		"python.testing.pytestArgs": ["tests"],
+
+		// Ruff: linting, import sorting and formatting
+		"[python]": {
+			"editor.defaultFormatter": "charliermarsh.ruff",
+			"editor.formatOnSave": true,
+			"editor.codeActionsOnSave": {
+				"source.fixAll.ruff": "explicit",
+				"source.organizeImports.ruff": "explicit"
+			},
+			"editor.rulers": [100]
+		},
+
+		// Editor and files
+		"files.trimTrailingWhitespace": true,
+		"files.insertFinalNewline": true,
+		"files.eol": "\n",
+		"files.exclude": {
+			"**/__pycache__": true,
+			"**/.pytest_cache": true,
+			"**/.ruff_cache": true
+		},
+		"search.exclude": {
+			"**/.venv": true,
+			"test-results": true,
+			"reports": true,
+			"uv.lock": true
+		},
+		"files.associations": {
+			"*.code-workspace": "jsonc"
+		}
+	},
+
+	// -----------------------------------------------------------------------
+	// Recommended extensions
+	// -----------------------------------------------------------------------
+	"extensions": {
+		"recommendations": [
+			"ms-python.python",
+			"ms-python.vscode-pylance",
+			"ms-python.debugpy",
+			"charliermarsh.ruff",
+			"tamasfe.even-better-toml",
+			"github.vscode-github-actions"
+		]
+	},
+
+	// -----------------------------------------------------------------------
+	// Debug configurations (F5)
+	// -----------------------------------------------------------------------
+	"launch": {
+		"version": "0.2.0",
+		"configurations": [
+			{
+				"name": "pytest: current file",
+				"type": "debugpy",
+				"request": "launch",
+				"module": "pytest",
+				"args": ["${file}"],
+				"cwd": "${workspaceFolder}",
+				"console": "integratedTerminal",
+				"justMyCode": true
+			},
+			{
+				"name": "pytest: current file (headed, slow-mo)",
+				"type": "debugpy",
+				"request": "launch",
+				"module": "pytest",
+				"args": ["${file}", "--headed", "--slowmo", "500"],
+				"cwd": "${workspaceFolder}",
+				"console": "integratedTerminal",
+				"justMyCode": true
+			},
+			{
+				"name": "pytest: Playwright Inspector (-k filter)",
+				"type": "debugpy",
+				"request": "launch",
+				"module": "pytest",
+				"args": ["${file}", "-k", "${input:testFilter}"],
+				"env": { "PWDEBUG": "1" },
+				"cwd": "${workspaceFolder}",
+				"console": "integratedTerminal",
+				"justMyCode": true
+			}
+		],
+		"inputs": [
+			{
+				"id": "testFilter",
+				"type": "promptString",
+				"description": "pytest -k expression (test name or part of it)"
+			}
+		]
+	},
+
+	// -----------------------------------------------------------------------
+	// Tasks (Terminal -> Run Task...)
+	// -----------------------------------------------------------------------
+	"tasks": {
+		"version": "2.0.0",
+		"tasks": [
+			{
+				"label": "setup: install dependencies and browser",
+				"type": "shell",
+				"command": "uv sync; uv run playwright install chromium",
+				"problemMatcher": []
+			},
+			{
+				"label": "test: all (parallel)",
+				"type": "shell",
+				"command": "uv run pytest -n auto",
+				"group": { "kind": "test", "isDefault": true },
+				"problemMatcher": []
+			},
+			{
+				"label": "test: smoke",
+				"type": "shell",
+				"command": "uv run pytest -m smoke -n auto",
+				"group": "test",
+				"problemMatcher": []
+			},
+			{
+				"label": "test: by marker",
+				"type": "shell",
+				"command": "uv run pytest -n auto -m \"${input:marker}\"",
+				"group": "test",
+				"problemMatcher": []
+			},
+			{
+				"label": "test: against another URL",
+				"type": "shell",
+				"command": "uv run pytest -n auto --base-url ${input:baseUrl}",
+				"group": "test",
+				"problemMatcher": []
+			},
+			{
+				"label": "test: HTML report",
+				"type": "shell",
+				"command": "uv run pytest -n auto --html=reports/report.html --self-contained-html",
+				"group": "test",
+				"problemMatcher": []
+			},
+			{
+				"label": "lint: ruff check + format",
+				"type": "shell",
+				"command": "uv run ruff check . --fix; uv run ruff format .",
+				"problemMatcher": []
+			},
+			{
+				"label": "playwright: show trace",
+				"type": "shell",
+				"command": "uv run playwright show-trace ${input:tracePath}",
+				"problemMatcher": []
+			},
+			{
+				"label": "playwright: codegen (record locators)",
+				"type": "shell",
+				"command": "uv run playwright codegen https://diagnotes.net",
+				"problemMatcher": []
+			}
+		],
+		"inputs": [
+			{
+				"id": "marker",
+				"type": "pickString",
+				"description": "pytest marker expression",
+				"options": ["smoke", "regression", "mobile", "api", "not mobile"],
+				"default": "smoke"
+			},
+			{
+				"id": "baseUrl",
+				"type": "promptString",
+				"description": "Base URL of the site under test",
+				"default": "https://diagnotes.net"
+			},
+			{
+				"id": "tracePath",
+				"type": "promptString",
+				"description": "Path to trace.zip",
+				"default": "test-results/"
+			}
+		]
+	}
+}
