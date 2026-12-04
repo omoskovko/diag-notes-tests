@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Test artifacts (Playwright traces/screenshots/videos, HTML reports)
+test-results/
+reports/
