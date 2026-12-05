@@ -225,3 +225,6 @@ __marimo__/
 # Test artifacts (Playwright traces/screenshots/videos, HTML reports)
 test-results/
 reports/
+
+# Local Claude Code instructions (not tracked for now)
+CLAUDE.md
